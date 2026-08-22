@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Background Check Program &ndash; Volunteer Check-In</title>
+<style>
+  :root{
+    --bg:#0f1620; --panel:#18222f; --panel2:#1f2c3d; --line:#2c3a4d;
+    --text:#e8eef5; --muted:#8b9bb0; --accent:#3d8bfd;
+    --ok:#2fbf71; --okbg:#12321f; --exempt:#3db8c4; --exbg:#0f2f33;
+    --deny:#e07a7a; --denybg:#331616; --warn:#e0a63a;
+    --in:#7c5cff; --inbg:#241d47; --new:#3d8bfd;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+  header{padding:22px 26px;border-bottom:1px solid var(--line);background:var(--panel);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}
+  h1{font-size:19px;margin:0;font-weight:700;letter-spacing:.2px}
+  .sub{color:var(--muted);font-size:13px;margin-top:3px}
+  .stats{display:flex;gap:10px;flex-wrap:wrap}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 14px;text-align:center;min-width:74px}
+  .stat .n{font-size:20px;font-weight:700;line-height:1}
+  .stat .l{font-size:11px;color:var(--muted);margin-top:4px;text-transform:uppercase;letter-spacing:.5px}
+  .wrap{max-width:920px;margin:0 auto;padding:24px 20px 60px}
+  .searchbar{position:relative;margin-bottom:18px}
+  #q{width:100%;padding:16px 46px 16px 18px;font-size:18px;background:var(--panel);border:2px solid var(--line);border-radius:12px;color:var(--text);outline:none}
+  #q:focus{border-color:var(--accent)}
+  #q::placeholder{color:var(--muted)}
+  .clearbtn{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted);font-size:22px;cursor:pointer;padding:4px 8px}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px;align-items:center}
+  .toggle{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:9px;overflow:hidden;flex-wrap:wrap}
+  .toggle button{background:none;border:none;color:var(--muted);padding:9px 14px;font-size:13px;cursor:pointer;font-weight:600}
+  .toggle button.active{background:var(--accent);color:#fff}
+  .btn{background:var(--panel2);border:1px solid var(--line);color:var(--text);padding:9px 15px;border-radius:9px;font-size:13px;cursor:pointer;font-weight:600}
+  .btn:hover{border-color:var(--accent)}
+  .btn.ghost{background:none}
+  .btn.add{background:var(--accent);border-color:var(--accent);color:#fff}
+  .spacer{flex:1}
+  .addform{background:var(--panel);border:1px solid var(--accent);border-radius:12px;padding:18px;margin-bottom:18px;display:none}
+  .addform.open{display:block}
+  .addform h3{margin:0 0 14px;font-size:15px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field.full{grid-column:1/-1}
+  .field label{font-size:12px;color:var(--muted);font-weight:600}
+  .field input,.field select{background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-size:14px;font-family:inherit;outline:none}
+  .field input:focus,.field select:focus{border-color:var(--accent)}
+  .formactions{display:flex;gap:10px;margin-top:14px;justify-content:flex-end}
+  .formerr{color:var(--deny);font-size:13px;margin-top:10px;min-height:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;gap:14px}
+  .card.isin{border-color:var(--in);background:linear-gradient(90deg,var(--inbg),var(--panel))}
+  .card.deny{opacity:.82}
+  .who{flex:1;min-width:0}
+  .name{font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .newtag{font-size:10px;font-weight:700;background:#12243d;color:var(--new);border:1px solid #244a75;padding:2px 7px;border-radius:20px;text-transform:uppercase;letter-spacing:.4px}
+  .meta{font-size:12.5px;color:var(--muted);margin-top:3px}
+  .badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap}
+  .badge.ok{background:var(--okbg);color:var(--ok);border:1px solid #1e5738}
+  .badge.exempt{background:var(--exbg);color:var(--exempt);border:1px solid #1c4a50}
+  .badge.deny{background:var(--denybg);color:var(--deny);border:1px solid #6a2f2f}
+  .badge.pend{background:#3a2e12;color:var(--warn);border:1px solid #6a5320}
+  .checkinbtn{background:var(--ok);border:none;color:#062b16;font-weight:700;padding:11px 18px;border-radius:10px;cursor:pointer;font-size:14px;white-space:nowrap}
+  .checkinbtn:hover{filter:brightness(1.08)}
+  .inbadge{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+  .instamp{font-size:11px;color:var(--muted)}
+  .undo,.rm{background:none;border:1px solid var(--line);color:var(--muted);font-size:11px;padding:4px 9px;border-radius:7px;cursor:pointer}
+  .undo:hover{color:var(--text);border-color:var(--in)}
+  .rm:hover{color:var(--deny);border-color:#6a2f2f}
+  .checkedtag{font-size:12px;font-weight:700;color:var(--in);display:flex;align-items:center;gap:5px}
+  .rightcol{display:flex;align-items:center;gap:10px}
+  .notclear{font-size:12px;color:var(--deny);font-weight:600;white-space:nowrap}
+  .empty{text-align:center;color:var(--muted);padding:50px 20px;font-size:15px}
+  .hint{font-size:12px;color:var(--muted);text-align:center;margin-top:26px;line-height:1.6}
+  @media(max-width:560px){
+    .grid{grid-template-columns:1fr}
+    .card{flex-wrap:wrap}
+    .checkinbtn,.inbadge{width:100%}
+    .inbadge{align-items:flex-start}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Background Check Program &mdash; Check-In</h1>
+    <div class="sub">Search a name to verify status, then check in. Approved &amp; Exempt are eligible.</div>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="n" id="stElig">0</div><div class="l">Eligible</div></div>
+    <div class="stat"><div class="n" id="stIn" style="color:var(--in)">0</div><div class="l">Checked In</div></div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="searchbar">
+    <input id="q" type="text" placeholder="Type a name..." autocomplete="off" autofocus>
+    <button class="clearbtn" id="clear" title="Clear">&times;</button>
+  </div>
+
+  <div class="toolbar">
+    <div class="toggle">
+      <button data-view="all" class="active">All</button>
+      <button data-view="in">Checked In</button>
+      <button data-view="out">Not Yet</button>
+      <button data-view="added">Added</button>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn add" id="addBtn">+ Add Person</button>
+    <button class="btn" id="export">Export CSV</button>
+    <button class="btn ghost" id="reset">Reset Check-Ins</button>
+  </div>
+
+  <div class="addform" id="addForm">
+    <h3>Add a person to the roster</h3>
+    <div class="grid">
+      <div class="field full"><label>Name *</label><input id="fName" type="text" autocomplete="off"></div>
+      <div class="field"><label>Background check status</label>
+        <select id="fStatus"><option>Approved</option><option>Exempt</option><option>Not On List</option><option>Pending</option></select></div>
+      <div class="field"><label>Age</label><input id="fAge" type="text" autocomplete="off" placeholder="e.g. 18 or 12-17"></div>
+      <div class="field full"><label>Requested player</label><input id="fPlayer" list="playerList" type="text" autocomplete="off" placeholder="Player name, or Any / N/A"></div>
+    </div>
+    <datalist id="playerList"></datalist>
+    <div class="formerr" id="formErr"></div>
+    <div class="formactions">
+      <button class="btn ghost" id="cancelAdd">Cancel</button>
+      <button class="btn add" id="saveAdd">Save Person</button>
+    </div>
+  </div>
+
+  <div id="list"></div>
+
+  <div class="hint">
+    Added people and check-ins are saved in this browser on this device. Use <b>Export CSV</b> to save a full copy with status and check-in times.
+  </div>
+</div>
+
+<script>
+const BASE = [{"name": "Stacy Buck", "status": "Approved", "age": "18+", "player": "Griffin Buck", "_id": "b0"}, {"name": "Matthew Buck", "status": "Approved", "age": "18+", "player": "Griffin Buck", "_id": "b1"}, {"name": "Arlington Bugsch", "status": "Exempt", "age": "12-17", "player": "Any", "_id": "b2"}, {"name": "Abigayle O’Bryan", "status": "Exempt", "age": "12-17", "player": "Griffin, Annamae (any)", "_id": "b3"}, {"name": "Mandy Cherry Lockhart", "status": "Approved", "age": "18+", "player": "N/A", "_id": "b4"}, {"name": "Amanda Inman", "status": "Approved", "age": "18+", "player": "Gauge Inman", "_id": "b5"}, {"name": "Elijah Bemiss", "status": "Approved", "age": "18+", "player": "Jonah Bemiss", "_id": "b6"}, {"name": "Treasure Richardson", "status": "Exempt", "age": "12-17", "player": "Anell Bailey (any)", "_id": "b7"}, {"name": "Samantha Webster", "status": "Approved", "age": "18+", "player": "Graysen Bilyeu", "_id": "b8"}, {"name": "(Webster Daughter)", "status": "Exempt", "age": "12-17", "player": "Same team as my mom", "_id": "b9"}, {"name": "Alayah Faith Hines", "status": "Exempt", "age": "12-17", "player": "NA", "_id": "b10"}, {"name": "Brad Hogue", "status": "Not On List", "age": "18+", "player": "n/a", "_id": "b11"}, {"name": "Nathaniel Ryan Oliver", "status": "Exempt", "age": "12-17", "player": "No", "_id": "b12"}, {"name": "Caroline Millette", "status": "Approved", "age": "18+", "player": "Annamae Millette", "_id": "b13"}, {"name": "Casey Lindsey", "status": "Approved", "age": "18+", "player": "Fletcher Doss", "_id": "b14"}, {"name": "Kinsley Barnes", "status": "Exempt", "age": "12-17", "player": "Fletcher Doss", "_id": "b15"}, {"name": "James Inman", "status": "Approved", "age": "18+", "player": "Gauge Inman", "_id": "b16"}, {"name": "Emina Miller", "status": "Not On List", "age": "18+", "player": "Carson Miller", "_id": "b17"}, {"name": "Kevin Porter Redmon", "status": "Approved", "age": "18+", "player": "No", "_id": "b18"}, {"name": "Justin Watson", "status": "Approved", "age": "18+", "player": "Mason Watson", "_id": "b19"}, {"name": "Carrie Anne Walters", "status": "Approved", "age": "18+", "player": "No", "_id": "b20"}, {"name": "Evan Webster", "status": "Approved", "age": "18+", "player": "Elias Webster", "_id": "b21"}, {"name": "Janiemae Sturgeon", "status": "Not On List", "age": "18+", "player": "N/A", "_id": "b22"}, {"name": "Michael Sturgeon", "status": "Approved", "age": "18+", "player": "No", "_id": "b23"}, {"name": "Ava Grimes", "status": "Exempt", "age": "12-17", "player": "No", "_id": "b24"}, {"name": "Connie Jill Spears", "status": "Approved", "age": "18+", "player": "No", "_id": "b25"}, {"name": "William Stephen Lowe", "status": "Approved", "age": "18+", "player": "Davis Lowe", "_id": "b26"}, {"name": "Callie Spears", "status": "Exempt", "age": "12-17", "player": "Anyone", "_id": "b27"}, {"name": "Lynda Renea Crowder", "status": "Not On List", "age": "18+", "player": "Jocelynn Vincent", "_id": "b28"}, {"name": "Jaylee Renea Vincent", "status": "Exempt", "age": "12-17", "player": "Jocelynn Vincent", "_id": "b29"}, {"name": "Adam Spence", "status": "Approved", "age": "18+", "player": "Parker Spence", "_id": "b30"}, {"name": "Maysen Marie Gibson", "status": "Exempt", "age": "12-17", "player": "Any", "_id": "b31"}, {"name": "Amy Gibsin", "status": "Not On List", "age": "18+", "player": "No", "_id": "b32"}, {"name": "Avary Vertrees", "status": "Approved", "age": "18+", "player": "Addison Thomas", "_id": "b33"}, {"name": "Jake Bow", "status": "Approved", "age": "18+", "player": "Addison Thomas", "_id": "b34"}, {"name": "sierra anderson", "status": "Exempt", "age": "12-17", "player": "Parker Spence", "_id": "b35"}, {"name": "Jaxon Strain", "status": "Exempt", "age": "12-17", "player": "Any", "_id": "b36"}, {"name": "Johna Brooks", "status": "Approved", "age": "18+", "player": "Liam Brooks", "_id": "b37"}, {"name": "Lee Ann Turner", "status": "Approved", "age": "18+", "player": "Isaiah Turner", "_id": "b38"}, {"name": "Lowery Grace Turner", "status": "Exempt", "age": "10-11", "player": "Isaiah Turner", "_id": "b39"}, {"name": "Emily Carlile", "status": "Approved", "age": "18+", "player": "Annamae Millette", "_id": "b40"}, {"name": "Mary Alice Green", "status": "Approved", "age": "18+", "player": "no", "_id": "b41"}, {"name": "Steven Trey Turner", "status": "Approved", "age": "18+", "player": "Isaiah", "_id": "b42"}, {"name": "Maliyah Beckwith", "status": "Approved", "age": "18+", "player": "Auggie Miranda-Kneip or Oliver Miranda-Kneip", "_id": "b43"}, {"name": "James Adam Turner", "status": "Approved", "age": "18+", "player": "Addison Thomas", "_id": "b44"}, {"name": "Jaxon D Strain", "status": "Exempt", "age": "12-17", "player": "Kason Strain", "_id": "b45"}, {"name": "Theodore Holden Nichols", "status": "Exempt", "age": "10-11", "player": "Paxton Coffett", "_id": "b46"}, {"name": "Robyn Elizabeth Brown", "status": "Not On List", "age": "18+", "player": "Thaddeus Brown", "_id": "b47"}, {"name": "Bo Yocum", "status": "Exempt", "age": "12-17", "player": "N/A", "_id": "b48"}, {"name": "Jeremiah Harston", "status": "Approved", "age": "18+", "player": "No", "_id": "b49"}, {"name": "Carter Meredith", "status": "Exempt", "age": "12-17", "player": "Anyone!", "_id": "b50"}, {"name": "William Roberts", "status": "Exempt", "age": "12-17", "player": "Anyone", "_id": "b51"}, {"name": "Garry Barnett Jr", "status": "Not On List", "age": "18+", "player": "Clay Harris", "_id": "b52"}, {"name": "Brynlee Test", "status": "Exempt", "age": "12-17", "player": "Baylor Dile", "_id": "b53"}, {"name": "Frank Fredrick", "status": "Not On List", "age": "18+", "player": "No", "_id": "b54"}, {"name": "Linda Susan Fredrick", "status": "Not On List", "age": "18+", "player": "No", "_id": "b55"}, {"name": "Emery Landon", "status": "Exempt", "age": "12-17", "player": "No", "_id": "b56"}];
+const PLAYERS = ["Addison Thomas", "Anell Bailey (any)", "Annamae Millette", "Anyone", "Anyone!", "Auggie Miranda-Kneip or Oliver Miranda-Kneip", "Baylor Dile", "Carson Miller", "Clay Harris", "Davis Lowe", "Elias Webster", "Fletcher Doss", "Gauge Inman", "Graysen Bilyeu", "Griffin Buck", "Griffin, Annamae (any)", "Isaiah", "Isaiah Turner", "Jocelynn Vincent", "Jonah Bemiss", "Kason Strain", "Liam Brooks", "Mason Watson", "Parker Spence", "Paxton Coffett", "Same team as my mom", "Thaddeus Brown"];
+const KEY = 'bgcheck_checkin_v1';
+const AKEY = 'bgcheck_added_v1';
+
+let checkins = {}, added = [];
+try { checkins = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch(e){ checkins = {}; }
+try { added = JSON.parse(localStorage.getItem(AKEY) || '[]'); } catch(e){ added = []; }
+
+function saveChk(){ try{ localStorage.setItem(KEY, JSON.stringify(checkins)); }catch(e){} }
+function saveAdd(){ try{ localStorage.setItem(AKEY, JSON.stringify(added)); }catch(e){} }
+function idOf(p){ return p.uid ? p.uid : p._id; }
+function norm(s){ return (s||'').toLowerCase().trim(); }
+function everyone(){ return BASE.concat(added); }
+function eligible(p){ return /approv/i.test(p.status) || /exempt/i.test(p.status); }
+
+let view = 'all';
+const listEl = document.getElementById('list');
+const qEl = document.getElementById('q');
+
+function stamp(){ const d=new Date(); return d.toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }
+function esc(s){ return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function statusBadge(status){
+  if(/approv/i.test(status)) return '<span class="badge ok">Approved</span>';
+  if(/exempt/i.test(status))  return '<span class="badge exempt">Exempt</span>';
+  if(/pend/i.test(status))    return '<span class="badge pend">Pending</span>';
+  if(/not on list/i.test(status)) return '<span class="badge deny">Not On List</span>';
+  return '<span class="badge deny">'+esc(status||'—')+'</span>';
+}
+
+function render(){
+  const q = norm(qEl.value);
+  const terms = q.split(/\s+/).filter(Boolean);
+  let rows = everyone().map(p=>({p,id:idOf(p)}));
+
+  rows = rows.filter(({p})=>{
+    if(terms.length){
+      const hay = norm(p.name+' '+p.player);
+      if(!terms.every(t=>hay.includes(t))) return false;
+    }
+    return true;
+  });
+  if(view==='in')    rows = rows.filter(r=>checkins[r.id]);
+  if(view==='out')   rows = rows.filter(r=>!checkins[r.id] && eligible(r.p));
+  if(view==='added') rows = rows.filter(r=>r.p.uid);
+
+  rows.sort((a,b)=> a.p.name.localeCompare(b.p.name));
+
+  const all = everyone();
+  document.getElementById('stElig').textContent = all.filter(eligible).length;
+  document.getElementById('stIn').textContent = all.filter(p=>checkins[idOf(p)]).length;
+
+  if(!rows.length){
+    listEl.innerHTML = '<div class="empty">'+(q? 'No one matches &ldquo;'+esc(q)+'&rdquo;.' : 'No one in this view.')+'</div>';
+    return;
+  }
+
+  listEl.innerHTML = rows.map(({p,id})=>{
+    const isIn = !!checkins[id];
+    const elig = eligible(p);
+    const isNew = !!p.uid;
+    const metaBits = [];
+    if(p.age) metaBits.push('Age '+esc(p.age));
+    if(p.player) metaBits.push('Player: '+esc(p.player));
+    const meta = metaBits.join(' &middot; ') || '&nbsp;';
+
+    let action;
+    if(isIn){
+      action = '<div class="inbadge">'
+             + '<div class="checkedtag">&#10003; Checked in</div>'
+             + '<div class="instamp">'+esc(checkins[id])+'</div>'
+             + '<button class="undo" data-undo="'+esc(id)+'">Undo</button>'
+             + '</div>';
+    } else if(elig){
+      action = '<button class="checkinbtn" data-in="'+esc(id)+'">Check In</button>';
+    } else {
+      action = '<span class="notclear">Not cleared &mdash; do not check in</span>';
+    }
+    const removeBtn = isNew ? '<button class="rm" data-rm="'+esc(id)+'" title="Remove this added person">Remove</button>' : '';
+    const nameNew = isNew ? ' <span class="newtag">Added</span>' : '';
+
+    return '<div class="card'+(isIn?' isin':'')+(elig?'':' deny')+'">'
+         + '<div class="who"><div class="name">'+esc(p.name)+nameNew+'</div><div class="meta">'+meta+'</div></div>'
+         + statusBadge(p.status)
+         + '<div class="rightcol">'+action+removeBtn+'</div>'
+         + '</div>';
+  }).join('');
+}
+
+listEl.addEventListener('click', e=>{
+  const inId = e.target.getAttribute('data-in');
+  const unId = e.target.getAttribute('data-undo');
+  const rmId = e.target.getAttribute('data-rm');
+  if(inId){ checkins[inId] = stamp(); saveChk(); render(); }
+  if(unId){ delete checkins[unId]; saveChk(); render(); }
+  if(rmId){
+    const person = added.find(p=>idOf(p)===rmId);
+    const nm = person ? person.name : 'this person';
+    if(confirm('Remove '+nm+' from the roster? This only affects added people on this device.')){
+      added = added.filter(p=>idOf(p)!==rmId);
+      delete checkins[rmId];
+      saveAdd(); saveChk(); render();
+    }
+  }
+});
+
+qEl.addEventListener('input', render);
+document.getElementById('clear').addEventListener('click', ()=>{ qEl.value=''; qEl.focus(); render(); });
+
+document.querySelectorAll('.toggle button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('.toggle button').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active'); view=b.getAttribute('data-view'); render();
+  });
+});
+
+const addForm = document.getElementById('addForm');
+document.getElementById('playerList').innerHTML = PLAYERS.map(p=>'<option value="'+esc(p)+'">').join('');
+function openForm(){ addForm.classList.add('open'); document.getElementById('fName').focus(); addForm.scrollIntoView({behavior:'smooth',block:'nearest'}); }
+function closeForm(){ addForm.classList.remove('open'); clearForm(); }
+function clearForm(){ ['fName','fAge','fPlayer'].forEach(id=>document.getElementById(id).value=''); document.getElementById('fStatus').value='Approved'; document.getElementById('formErr').textContent=''; }
+document.getElementById('addBtn').addEventListener('click', ()=> addForm.classList.contains('open') ? closeForm() : openForm());
+document.getElementById('cancelAdd').addEventListener('click', closeForm);
+
+document.getElementById('saveAdd').addEventListener('click', ()=>{
+  const name = document.getElementById('fName').value.trim();
+  const err = document.getElementById('formErr');
+  if(!name){ err.textContent='Name is required.'; return; }
+  const status = document.getElementById('fStatus').value;
+  const age = document.getElementById('fAge').value.trim();
+  const player = document.getElementById('fPlayer').value.trim();
+  const dupe = everyone().some(p=>norm(p.name)===norm(name));
+  if(dupe && !confirm(name+' is already on the roster. Add anyway?')) return;
+  added.push({ uid:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), name, status, age, player });
+  saveAdd(); closeForm();
+  qEl.value = name; view='all';
+  document.querySelectorAll('.toggle button').forEach(x=>x.classList.toggle('active', x.getAttribute('data-view')==='all'));
+  render();
+});
+
+document.getElementById('reset').addEventListener('click', ()=>{
+  if(confirm('Clear all check-ins? Added people stay on the roster. This only affects this device.')){
+    checkins={}; saveChk(); render();
+  }
+});
+
+document.getElementById('export').addEventListener('click', ()=>{
+  const hdr=['Name','Background Check Status','Age','Requested Player','Source','Checked In','Check-In Time'];
+  const lines=[hdr.join(',')];
+  everyone().slice().sort((a,b)=>a.name.localeCompare(b.name)).forEach(p=>{
+    const id=idOf(p); const t=checkins[id]||'';
+    const row=[p.name,p.status,p.age,p.player,(p.uid?'Added':'Original'),t?'Yes':'No',t];
+    lines.push(row.map(v=>'"'+String(v||'').replace(/"/g,'""')+'"').join(','));
+  });
+  const blob=new Blob([lines.join('\n')],{type:'text/csv'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='background_check_checkins_'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click();
+});
+
+render();
+</script>
+</body>
+</html>
